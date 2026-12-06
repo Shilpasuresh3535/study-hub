@@ -1,0 +1,17 @@
+{
+  "name": "study-hub-backend",
+  "version": "1.0.0",
+  "description": "Multi-subject study platform backend with teacher uploads, exam scores, and guarded learning tutor.",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/api.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0"
+  }
+}
