@@ -1,6 +1,15 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
 
+function renderFormattedText(text) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 export function TutorPanel({ subject, user, token }) {
   const [prompt, setPrompt] = useState("");
   const [studentAttempt, setStudentAttempt] = useState("");
@@ -90,7 +99,7 @@ export function TutorPanel({ subject, user, token }) {
                     <span className="guard-tag">Guardrail: {m.reason}</span>
                   )}
                 </div>
-                <pre className="msg-body">{m.text}</pre>
+                <div className="msg-body">{renderFormattedText(m.text)}</div>
                 {m.references && m.references.length > 0 && (
                   <div className="msg-refs">
                     Grounded in: {m.references.map((r) => `${r.title} (${r.category})`).join(", ")}
