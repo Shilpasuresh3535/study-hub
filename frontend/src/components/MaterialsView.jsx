@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
+import { CATEGORY_META, IMAGES } from "../theme.js";
 
 export function MaterialsView({ subject, category, materials, user, token, onRefresh }) {
   const [title, setTitle] = useState("");
@@ -9,6 +10,7 @@ export function MaterialsView({ subject, category, materials, user, token, onRef
   const [busy, setBusy] = useState(false);
 
   const isTeacher = user?.role === "teacher";
+  const meta = CATEGORY_META[category] || CATEGORY_META.notes;
 
   async function handleUpload(e) {
     e.preventDefault();
@@ -46,9 +48,17 @@ export function MaterialsView({ subject, category, materials, user, token, onRef
   return (
     <div className="materials-section">
       {isTeacher && (
-        <form className="card upload-card" onSubmit={handleUpload}>
+        <form className="card upload-card pastel-upload" onSubmit={handleUpload}>
           <div className="card-head">
-            <h4>Upload Material to {category.toUpperCase()}</h4>
+            <div className="card-head-title">
+              <span
+                className="cat-icon-circle"
+                style={{ background: meta.pastelBg, color: meta.color }}
+              >
+                {meta.icon}
+              </span>
+              <h4>Upload Material to {meta.label}</h4>
+            </div>
             <span className="pill-tag">Teacher Upload</span>
           </div>
           <div className="form-grid">
@@ -73,8 +83,8 @@ export function MaterialsView({ subject, category, materials, user, token, onRef
           />
           {error && <div className="err-msg">{error}</div>}
           <div className="form-actions">
-            <button className="btn btn-primary" type="submit" disabled={busy}>
-              {busy ? "Uploading..." : "Publish Material"}
+            <button className="btn btn-magenta" type="submit" disabled={busy}>
+              {busy ? "Uploading..." : "Publish Material \u2192"}
             </button>
           </div>
         </form>
@@ -82,38 +92,66 @@ export function MaterialsView({ subject, category, materials, user, token, onRef
 
       {materials.length === 0 ? (
         <div className="empty-state">
-          No materials uploaded under <strong>{category}</strong> yet.
+          <img className="empty-thumb" src={IMAGES.codeBooks} alt="Study materials" />
+          <p>
+            No materials uploaded under <strong>{meta.label}</strong> yet.
+          </p>
         </div>
       ) : (
         <div className="materials-list">
-          {materials.map((m) => (
-            <article key={m.id} className="card material-card">
-              <div className="material-top">
-                <div>
-                  <span className="cat-badge">{m.category}</span>
-                  <h4>{m.title}</h4>
+          {materials.map((m) => {
+            const itemMeta = CATEGORY_META[m.category] || meta;
+            return (
+              <article key={m.id} className="card material-card">
+                <div className="material-row-wrap">
+                  <div
+                    className="lesson-circle"
+                    style={{ background: itemMeta.pastelBg, color: itemMeta.color }}
+                  >
+                    {itemMeta.icon}
+                  </div>
+                  <div className="material-content-col">
+                    <div className="material-top">
+                      <div>
+                        <span
+                          className="cat-badge"
+                          style={{ background: itemMeta.pastelBg, color: itemMeta.color }}
+                        >
+                          {itemMeta.label}
+                        </span>
+                        <h4>{m.title}</h4>
+                      </div>
+                      <div className="mat-actions">
+                        <a className="btn btn-sm btn-soft" href={api.downloadUrl(m.id)}>
+                          {m.fileName ? `Download (${m.fileName})` : "Download .txt"}
+                        </a>
+                        {isTeacher && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            onClick={() => handleDelete(m.id)}
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {m.content && <p className="material-body">{m.content}</p>}
+                    <div className="material-meta">
+                      <img
+                        className="mini-avatar"
+                        src={IMAGES.teacherAvatar}
+                        alt={m.uploadedBy}
+                      />
+                      <span>
+                        {m.uploadedBy} &middot; {new Date(m.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="mat-actions">
-                  <a className="btn btn-sm btn-ghost" href={api.downloadUrl(m.id)}>
-                    {m.fileName ? `Download (${m.fileName})` : "Download .txt"}
-                  </a>
-                  {isTeacher && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-danger"
-                      onClick={() => handleDelete(m.id)}
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              </div>
-              {m.content && <p className="material-body">{m.content}</p>}
-              <div className="material-meta">
-                Uploaded by {m.uploadedBy} &middot; {new Date(m.createdAt).toLocaleDateString()}
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

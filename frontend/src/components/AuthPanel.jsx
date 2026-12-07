@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
+import { IMAGES } from "../theme.js";
 
 export function AuthPanel({ user, onAuthSuccess, onLogout }) {
   const [mode, setMode] = useState("login");
@@ -42,10 +43,16 @@ export function AuthPanel({ user, onAuthSuccess, onLogout }) {
   }
 
   if (user) {
+    const avatar = user.role === "teacher" ? IMAGES.teacherAvatar : IMAGES.studentAvatar;
     return (
       <div className="auth-status">
-        <span className={`role-badge ${user.role}`}>{user.role.toUpperCase()}</span>
-        <span className="user-name">{user.name}</span>
+        <div className="user-chip">
+          <img className="avatar-img" src={avatar} alt={user.name} />
+          <div className="user-chip-info">
+            <span className="user-name">{user.name}</span>
+            <span className={`role-badge ${user.role}`}>{user.role.toUpperCase()}</span>
+          </div>
+        </div>
         <button className="btn btn-sm btn-ghost" onClick={onLogout}>
           Sign Out
         </button>
@@ -56,10 +63,10 @@ export function AuthPanel({ user, onAuthSuccess, onLogout }) {
   return (
     <div className="auth-bar">
       <div className="demo-btns">
-        <span className="muted-label">Quick Demo:</span>
+        <span className="muted-label">Instant Demo:</span>
         <button
           type="button"
-          className="btn btn-sm btn-accent"
+          className="btn btn-sm btn-teal"
           disabled={busy}
           onClick={() => quickLogin("teacher@studyhub.edu", "TeacherPass123!")}
         >
@@ -67,7 +74,7 @@ export function AuthPanel({ user, onAuthSuccess, onLogout }) {
         </button>
         <button
           type="button"
-          className="btn btn-sm btn-ghost"
+          className="btn btn-sm btn-magenta"
           disabled={busy}
           onClick={() => quickLogin("student@studyhub.edu", "StudentPass123!")}
         >
@@ -104,7 +111,7 @@ export function AuthPanel({ user, onAuthSuccess, onLogout }) {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <button className="btn btn-sm btn-primary" type="submit" disabled={busy}>
+        <button className="btn btn-sm btn-dark" type="submit" disabled={busy}>
           {mode === "login" ? "Sign In" : "Register"}
         </button>
         <button

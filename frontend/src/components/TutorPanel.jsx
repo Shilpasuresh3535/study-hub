@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
+import { IMAGES } from "../theme.js";
 
 function renderFormattedText(text) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) => {
@@ -46,25 +47,28 @@ export function TutorPanel({ subject, user, token }) {
 
   return (
     <aside className="tutor-panel card">
-      <div className="tutor-header">
-        <div>
-          <span className="guard-badge">Socratic Tutor &middot; Anti-Cheating Guardrails Active</span>
+      <div className="tutor-hero-strip">
+        <div className="tutor-header-copy">
+          <span className="guard-badge">Socratic Tutor &middot; Anti-Cheating Guardrails</span>
           <h3>Learning Assistant ({subject.code})</h3>
+          <p className="tutor-sub">
+            Step-1 hints grounded in course materials. Refuses full assignment completion.
+          </p>
         </div>
+        <img className="tutor-art-thumb" src={IMAGES.tutorArt} alt="3D Creative Learning" />
       </div>
-      <p className="tutor-sub">
-        Explains concepts and gives <strong>Step-1 hints</strong> grounded in uploaded materials. Refuses requests
-        to complete entire assignments or test papers.
-      </p>
 
       {!user ? (
-        <div className="empty-state">Sign in above to use the guided Learning Assistant.</div>
+        <div className="empty-state">
+          <img className="empty-thumb-sm" src={IMAGES.cozyStudy} alt="Study workspace" />
+          <p>Sign in above to chat with your guided Learning Assistant.</p>
+        </div>
       ) : (
         <>
           <div className="quick-prompts">
             <button
               type="button"
-              className="chip-btn"
+              className="chip-btn chip-guided"
               onClick={() =>
                 sendQuestion(
                   "Can you explain why JWT signature validation matters in this course?",
@@ -88,7 +92,7 @@ export function TutorPanel({ subject, user, token }) {
           <div className="chat-log">
             {messages.length === 0 && (
               <div className="chat-placeholder">
-                Ask about a specific concept, share your first step, or test the integrity guardrail.
+                Ask about a concept, share your first step, or test the integrity guardrail.
               </div>
             )}
             {messages.map((m, i) => (
@@ -130,8 +134,8 @@ export function TutorPanel({ subject, user, token }) {
               onChange={(e) => setStudentAttempt(e.target.value)}
             />
             {error && <div className="err-msg">{error}</div>}
-            <button className="btn btn-primary" type="submit" disabled={busy}>
-              {busy ? "Thinking..." : "Ask Learning Assistant"}
+            <button className="btn btn-magenta" type="submit" disabled={busy}>
+              {busy ? "Thinking..." : "Ask Learning Assistant \u2192"}
             </button>
           </form>
         </>

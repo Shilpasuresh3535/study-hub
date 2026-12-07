@@ -4,6 +4,7 @@ import { AuthPanel } from "./components/AuthPanel.jsx";
 import { ExamScoresView } from "./components/ExamScoresView.jsx";
 import { MaterialsView } from "./components/MaterialsView.jsx";
 import { TutorPanel } from "./components/TutorPanel.jsx";
+import { CATEGORY_META, getSubjectTheme, IMAGES } from "./theme.js";
 
 const CATEGORIES = [
   { id: "testpapers", label: "Test Papers" },
@@ -75,6 +76,11 @@ export default function App() {
     localStorage.removeItem("studyhub_user");
   }
 
+  async function handleQuickDemo(demoEmail, demoPass) {
+    const data = await api.login(demoEmail, demoPass);
+    handleAuthSuccess(data);
+  }
+
   async function handleCreateSubject(e) {
     e.preventDefault();
     setSubjErr("");
@@ -93,7 +99,14 @@ export default function App() {
     }
   }
 
-  const activeSubject = subjects.find((s) => s.id === activeSubjectId);
+  const activeIndex = subjects.findIndex((s) => s.id === activeSubjectId);
+  const activeSubject = subjects[activeIndex] || null;
+  const activeTheme = getSubjectTheme(activeSubject, Math.max(0, activeIndex));
+
+  const totalItemsInSubject = activeSubject
+    ? Object.values(activeSubject.counts || {}).reduce((acc, v) => acc + v, 0)
+    : 0;
+  const completedModules = Math.min(10, Math.max(2, totalItemsInSubject));
 
   return (
     <div className="app-shell">
@@ -102,7 +115,7 @@ export default function App() {
           <span className="brand-mark">SH</span>
           <div>
             <strong>StudyHub</strong>
-            <small>Multi-Subject Learning Portal &amp; Guarded Tutor</small>
+            <small>Colorful Multi-Subject Learning &amp; Guarded Tutor</small>
           </div>
         </div>
         <AuthPanel user={user} onAuthSuccess={handleAuthSuccess} onLogout={handleLogout} />
@@ -110,22 +123,61 @@ export default function App() {
 
       <div className="workspace">
         <aside className="sidebar">
+          <div className="journey-mini-card">
+            <div className="journey-arc-bg">
+              <img className="journey-photo" src={IMAGES.heroStudent} alt="Student learning journey" />
+            </div>
+            <div className="journey-mini-copy">
+              <span className="journey-tag">Learning Journey</span>
+              <strong>{user ? `Welcome back, ${user.name.split(" ")[0]}!` : "Thrilled to Join Your Learning Journey!"}</strong>
+              {!user && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-magenta journey-btn"
+                  onClick={() => handleQuickDemo("student@studyhub.edu", "StudentPass123!")}
+                >
+                  Continue as Student &rarr;
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="sidebar-head">
-            <h3>Subjects</h3>
+            <h3>All Subjects</h3>
             <span className="count-pill">{subjects.length}</span>
           </div>
           <div className="subject-list">
-            {subjects.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`subject-btn ${s.id === activeSubjectId ? "active" : ""}`}
-                onClick={() => setActiveSubjectId(s.id)}
-              >
-                <span className="subj-code">{s.code}</span>
-                <span className="subj-name">{s.name}</span>
-              </button>
-            ))}
+            {subjects.map((s, idx) => {
+              const sTheme = getSubjectTheme(s, idx);
+              const total = Object.values(s.counts || {}).reduce((a, b) => a + b, 0);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`subject-btn ${s.id === activeSubjectId ? "active" : ""}`}
+                  style={
+                    s.id === activeSubjectId
+                      ? { background: sTheme.tint, borderColor: sTheme.accent }
+                      : undefined
+                  }
+                  onClick={() => setActiveSubjectId(s.id)}
+                >
+                  <img className="subj-thumb" src={sTheme.image} alt={s.name} />
+                  <div className="subj-info">
+                    <div className="subj-meta-row">
+                      <span
+                        className="subj-code"
+                        style={{ background: sTheme.pillBg, color: sTheme.accent }}
+                      >
+                        {s.code}
+                      </span>
+                      <span className="subj-total">{total} items</span>
+                    </div>
+                    <span className="subj-name">{s.name}</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           {user?.role === "teacher" && (
@@ -152,7 +204,7 @@ export default function App() {
                 onChange={(e) => setNewSubjDesc(e.target.value)}
               />
               {subjErr && <div className="err-msg">{subjErr}</div>}
-              <button className="btn btn-sm btn-primary" type="submit">
+              <button className="btn btn-sm btn-magenta" type="submit">
                 Create Subject
               </button>
             </form>
@@ -162,26 +214,80 @@ export default function App() {
         <main className="main-content">
           {activeSubject ? (
             <>
-              <div className="subject-banner card">
-                <div>
-                  <span className="subj-code-lg">{activeSubject.code}</span>
+              <div className="subject-banner card" style={{ background: activeTheme.tint }}>
+                <div className="banner-left">
+                  <div className="banner-pills">
+                    <span
+                      className="subj-code-lg"
+                      style={{ background: "#ffffffcc", color: activeTheme.accent }}
+                    >
+                      {activeSubject.code}
+                    </span>
+                    <span className="live-pill">
+                      <span className="live-dot" /> {activeTheme.badge}
+                    </span>
+                  </div>
                   <h1>{activeSubject.name}</h1>
-                  <p>{activeSubject.description || "Course workspace across test papers, summaries, notes, tutorials, and exam scores."}</p>
+                  <p>
+                    {activeSubject.description ||
+                      "Course workspace across test papers, summaries, notes, tutorials, and exam scores."}
+                  </p>
+                  <div className="banner-footer-row">
+                    <div className="prof-pill">
+                      <img
+                        className="prof-avatar"
+                        src={IMAGES.teacherAvatar}
+                        alt={activeSubject.teacherName || "Professor"}
+                      />
+                      <span>{activeSubject.teacherName || "Prof. Elena Weber"}</span>
+                    </div>
+                    <div className="progress-pill">
+                      <span className="progress-label">
+                        Resources {totalItemsInSubject}/10
+                      </span>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{ width: `${completedModules * 10}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="banner-media">
+                  <img
+                    className="banner-cover-img"
+                    src={activeTheme.image}
+                    alt={activeSubject.name}
+                  />
                 </div>
               </div>
 
               <div className="category-tabs" role="tablist">
-                {CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    className={`tab-btn ${activeCategory === cat.id ? "active" : ""}`}
-                    onClick={() => setActiveCategory(cat.id)}
-                  >
-                    <span>{cat.label}</span>
-                    <span className="tab-count">{activeSubject.counts?.[cat.id] ?? 0}</span>
-                  </button>
-                ))}
+                {CATEGORIES.map((cat) => {
+                  const cMeta = CATEGORY_META[cat.id];
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      className={`tab-btn ${activeCategory === cat.id ? "active" : ""}`}
+                      onClick={() => setActiveCategory(cat.id)}
+                    >
+                      <span
+                        className="tab-icon"
+                        style={
+                          activeCategory === cat.id
+                            ? undefined
+                            : { background: cMeta.pastelBg, color: cMeta.color }
+                        }
+                      >
+                        {cMeta.icon}
+                      </span>
+                      <span>{cat.label}</span>
+                      <span className="tab-count">{activeSubject.counts?.[cat.id] ?? 0}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               {activeCategory === "exam_scores" ? (
